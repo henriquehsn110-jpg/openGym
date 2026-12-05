@@ -90,3 +90,26 @@ it('handles a rejected browser playback request without leaving a false playing 
   expect(host.textContent).toContain('Toque em Ver movimento')
   expect(host.querySelector('.forge-loop-still')).toBeTruthy()
 })
+
+it('zooms the leg press used on Tuesday and Friday and restores the running demonstration', async () => {
+  const {installFiveDayWeek}=await import('../lib/forge-five-day.js')
+  const plan={routines:[]}
+  installFiveDayWeek(plan)
+  for (const day of [2,5]) {
+    const routine=plan.routines.find(r=>r.id===plan.week[day][0])
+    const press=routine.ex.find(e=>e.id==='0739')
+    mount(EXIDX[press.id])
+    const zoom=host.querySelector('.forge-foot-guide button')
+    act(()=>zoom.click())
+    expect(host.querySelector('[data-foot-detail]')).toBeTruthy()
+    tap()
+    await settle()
+    const video=host.querySelector('video')
+    expect(video.closest('[data-foot-detail]')).toBeTruthy()
+    act(()=>zoom.click())
+    expect(host.querySelector('[data-foot-detail]')).toBeNull()
+    expect(host.querySelector('video')).toBe(video)
+    mount(EXIDX['0043'])
+    expect(host.querySelector('.forge-foot-guide')).toBeNull()
+  }
+})

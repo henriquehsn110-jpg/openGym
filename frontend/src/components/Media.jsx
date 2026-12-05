@@ -89,6 +89,8 @@ function LibraryVideo({ex,body,media}) {
 // Download only on an explicit tap; buffer the whole small clip once so loops do not seek
 // across the network. The still stays underneath until playback actually starts.
 function CatalogueAnimation({ex,body}) {
+ const hasFootDetail=ex.id==='0739'
+ const [feetZoom,setFeetZoom]=useState(false)
  const [requested,setRequested]=useState(false),[playing,setPlaying]=useState(false);
  const [ready,setReady]=useState(false),[failed,setFailed]=useState(false),[stillFailed,setStillFailed]=useState(false);
  const [blocked,setBlocked]=useState(false);
@@ -121,7 +123,7 @@ function CatalogueAnimation({ex,body}) {
  return <section className="forge-demo forge-loop" aria-label={'Movimento: '+name}>
   <div className="forge-demo-heading"><strong>Como executar</strong><span>ANIMAÇÃO DO EXERCÍCIO</span></div>
   <button className="forge-loop-button" onClick={toggle} aria-label={action+': '+name} aria-pressed={playing}>
-   <span className="forge-loop-stage">
+   <span className="forge-loop-stage" data-foot-detail={hasFootDetail&&feetZoom || undefined}>
     {!stillFailed?<img className="forge-loop-still" src={imgSrc(ex,body)} alt={name} onError={()=>setStillFailed(true)}/>:<Icon name="dumbbell"/>}
     {requested&&isVideo&&clipSrc&&!failed&&<video ref={videoRef} className={'forge-loop-motion'+(showMotion?' visible':'')} src={clipSrc}
      preload="auto" muted loop playsInline disablePictureInPicture aria-label={'Animação: '+name}
@@ -130,6 +132,12 @@ function CatalogueAnimation({ex,body}) {
    </span>
    <span className="forge-loop-action"><Icon name={playing?'pause':'play'}/>{action}</span>
   </button>
+  {hasFootDetail&&<div className="forge-foot-guide">
+   <button type="button" aria-pressed={feetZoom} onClick={()=>setFeetZoom(value=>!value)}>
+    {feetZoom?'Voltar ao movimento completo':'Ampliar apoio dos pés'}
+   </button>
+   {feetZoom&&<p>Mantenha o pé inteiro apoiado na plataforma, inclusive o calcanhar. Comece com os pés aproximadamente na largura dos ombros e ajuste para uma posição confortável.</p>}
+  </div>}
   <p className="forge-loop-status" role="status">{failed?'Não foi possível carregar o movimento. A imagem continua disponível.':blocked?'Toque em Ver movimento para iniciar a reprodução.':playing&&!ready?'Carregando movimento…':playing?'Movimento em repetição · toque para pausar.':requested?'Movimento pausado.':'Toque para reproduzir aqui, sem sair do aplicativo.'}</p>
   {meta?.tips&&<div className="forge-technique"><strong>{meta.variant}</strong><ul>{meta.tips.map(tip=><li key={tip}>{tip}</li>)}</ul></div>}
   <small>Siga as séries, cargas e a respiração da sua ficha.</small>
