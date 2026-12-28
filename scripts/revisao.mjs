@@ -60,7 +60,7 @@ function git(...args) {
   })
 }
 
-function escopo({ base, head = 'HEAD' }) {
+export function escopo({ base, head = 'HEAD' }) {
   const rev = ref => git('rev-parse', '--verify', '--end-of-options', ref + '^{commit}').trim()
   const fim = rev(head)
   const inicio = base ? git('merge-base', rev(base), fim).trim() : rev(fim + '^')
