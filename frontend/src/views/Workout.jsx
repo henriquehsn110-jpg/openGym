@@ -14,7 +14,7 @@ import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
 import { clampIncline, hasIncline, inclineFits, inclineFrom, INCLINE_STEP } from '../lib/incline.js'
 import { beep, vibrate, unlock } from '../lib/sound.js'
 import { pinState } from '../lib/queue.js'
-import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
+import { getLang, t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { api, beacon } from '../lib/api.js'
 import { pyramidRestFor, maxRecordAt, isPyramid, pyramidLabel } from '../lib/pyramid.js'
 import { insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWater, supersetFlowStep, restAfterSet, restOnRecheck, restSecFor, warmupRestSecFor } from '../lib/supersetFlow.js'
@@ -274,8 +274,9 @@ function ExerciseBlock({ entryIdx, compact, dense, editing, onToggle, onToggleSi
   // The weight column says what a dumbbell weight means when the exercise has said (#474): one
   // bell or both together. A one-arm exercise holds one bell, so its plain heading is already true.
   const bells = !bw && bellsIn(cfg) === 2 ? meaning : 'as'
+  const totalBarWeight = mode === 'reps' && usesBar(ex) && getLang().startsWith('pt') && loadKindFor(S, cfg) === 'pairs'
   const loadCol = { f: 'w', step: loadStep, dec: true, hd: bw ? t('Added ({0})', S.unit)
-    : bells === 'each' ? t('Each ({0})', S.unit) : bells === 'total' ? t('Both ({0})', S.unit) : t('Weight ({0})', S.unit) }
+    : bells === 'each' ? t('Each ({0})', S.unit) : bells === 'total' ? t('Both ({0})', S.unit) : totalBarWeight ? 'Peso total (' + S.unit + ')' : t('Weight ({0})', S.unit) }
   // The reps column is the total in every mode, unilateral included — the stepper walks in
   // twos there so the number you land on is one you can actually split evenly.
   const repCol = { f: 'r', step: repStep(cfg), dec: false, hd: t('Reps') }
@@ -352,8 +353,8 @@ function ExerciseBlock({ entryIdx, compact, dense, editing, onToggle, onToggleSi
         if (L && R && L !== R) return
         w = L || R
       }
-      out.push({ key: String(i), load: rowLoad(loadKind, w, base, inv) })
-      dropsOf(s).forEach((d, di) => out.push({ key: i + ':d' + di, load: rowLoad(loadKind, d.w, base, inv) }))
+      out.push({ key: String(i), weight: w, load: rowLoad(loadKind, w, base, inv) })
+      dropsOf(s).forEach((d, di) => out.push({ key: i + ':d' + di, weight: d.w, load: rowLoad(loadKind, d.w, base, inv) }))
     })
     return out
   })()
@@ -373,6 +374,19 @@ function ExerciseBlock({ entryIdx, compact, dense, editing, onToggle, onToggleSi
     let p = at - 1
     while (p >= 0 && !loadSeq[p].load) p--
     const prev = p >= 0 ? loadSeq[p].load : null
+    if (totalBarWeight) {
+      const amount = value => Number(value).toLocaleString('pt-BR') + ' ' + S.unit
+      const bar = 'Barra de ' + amount(base)
+      const belowBar = loadSeq[at].weight < base
+      return <div className="plateline">
+        <Icon name="plate" />
+        {belowBar ? <span className="short">Peso total menor que a barra de {amount(base)}. Confira a barra ou a carga.</span> :
+          <span>{bar} · {amount(L.perSide)} por lado
+            {L.plates.length > 1 && <> ({L.plates.map(w => fmtPlate(w)).join(' + ')})</>}
+            {L.missing > 0 && <span className="short"> · Corrija as anilhas disponíveis ou ajuste a carga. Faltam {amount(L.missing)} por lado.</span>}
+          </span>}
+      </div>
+    }
     if (prev && sameLoad(prev, L)) return null
     // "+" between plates: "45 + 5 per side" reads as a sum, a dot did not (Boris, 2026-09-13).
     const stack = L.plates.map(w => fmtPlate(w)).join(' + ')

@@ -211,3 +211,22 @@ describe('plate line under set rows', () => {
     act(() => sr.unmount()); sc.remove()
   })
 })
+
+it('shows total weight and both bar and plate amounts on every Portuguese bench set', async () => {
+  const {setLang,getLang} = await import('../lib/i18n.js')
+  const previous = getLang()
+  try {
+    await setLang('pt-BR')
+    mount([entry('0025', [40,40,75,20,15].map(work))], {unit:'kg'})
+    expect(container.textContent).toContain('Peso total (kg)')
+    expect(lines().map(line => line.text)).toEqual([
+      'Barra de 20 kg · 10 kg por lado',
+      'Barra de 20 kg · 10 kg por lado',
+      expect.stringContaining('27,5 kg por lado'),
+      'Barra de 20 kg · 0 kg por lado',
+      expect.stringContaining('menor que a barra')
+    ])
+  } finally {
+    await setLang(previous)
+  }
+})
