@@ -19,7 +19,8 @@ async function stage(id, item, poster = false) {
   let lastError
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const response = await fetch(source, {signal:AbortSignal.timeout(60000)})
+      const published = new URL(destination.pathname.split('/public/')[1], 'https://forge-opengym-teste.onrender.com/')
+      const response = await fetch(attempt === 1 ? published : source, {signal:AbortSignal.timeout(60000)})
       if (!response.ok) throw new Error('HTTP ' + response.status)
       const type = response.headers.get('content-type') || ''
       if (!type.startsWith(poster ? 'image/' : 'video/')) throw new Error('Unexpected media type: ' + type)
