@@ -1,4 +1,8 @@
 {
+  "scripts": {
+    "revisao": "node scripts/revisao.mjs",
+    "revisao:test": "node --test scripts/revisao.test.mjs"
+  },
   "devDependencies": {
     "js-yaml": "^4.1.0"
   }
