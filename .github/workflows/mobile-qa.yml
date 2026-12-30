@@ -1,0 +1,37 @@
+name: QA mobile
+on:
+  pull_request:
+    branches: [forge-mobile-test]
+  push:
+    branches: [forge-mobile-test]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 10 * * 2'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'forge-mobile-test' || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          cd frontend
+          npm ci
+          npm test -- src/lib/forge-pdf-plan.test.js src/views/ForgePdfImport.test.jsx
+          npm run build
+      - run: |
+          npm install --prefix qa --no-save playwright@1.56.1
+          qa/node_modules/.bin/playwright install --with-deps chromium webkit
+          cp qa/entry.html frontend/index.html
+          cp qa/entry.jsx frontend/qa-entry.jsx
+          (cd frontend && npm run dev -- --port 4173 --strictPort --host 127.0.0.1) &
+          trap 'kill $!' EXIT
+          curl --retry 12 --retry-connrefused -fsS http://127.0.0.1:4173/ -o /dev/null
+          node qa/mobile.cjs
+          echo "QA aprovado em $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
