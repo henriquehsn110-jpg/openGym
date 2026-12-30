@@ -17,7 +17,7 @@ async function run(engine){
      await import('/src/lib/forge-pdf-plan.js')
    const profile={unit:'kg',routines:[{id:'prior',ex:[]}],week:{2:['prior']},
      workouts:[{id:'history'}],active:{id:'live'},customEx:[]}
-   const draft=parseTrainingText('Treino A\\nSupino reto com halteres 3x8-12 20kg descanso 90s\\nTreino B\\nPrancha especial 3x30s')
+   const draft=parseTrainingText('Treino A\nSupino reto com halteres 3x8-12 20kg descanso 90s\nTreino B\nPrancha especial 3x30s')
    for(const routine of draft.routines)for(const row of routine.ex){
      row.reviewed=true
      if(!row.exerciseId)row.custom=true
